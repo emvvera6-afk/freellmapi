@@ -7,7 +7,7 @@ import {
   signOut,
   updateProfile,
 } from "firebase/auth";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import {
   auth,
   db,
@@ -136,7 +136,7 @@ export default function Login() {
         const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
         const nombre = name.trim();
         if (nombre) await updateProfile(cred.user, { displayName: nombre });
-        await procesarUsuario(cred.user, { crearSiFalta: true });
+        await procesarUsuario(cred.user, { crearSiFalta: true, esRegistro: true });
       }
     } catch (err) {
       setAlert({ message: traducirError(err.code), type: "error" });

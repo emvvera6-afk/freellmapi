@@ -1,6 +1,12 @@
 // ============================================
 // Configuración de Firebase · JARVIS-HRZ
 // Usa variables de entorno (Vercel) con respaldo a los valores del proyecto.
+//
+// NOTA DE SEGURIDAD: la apiKey web de Firebase no es una contraseña, pero
+// debe estar restringida en Google Cloud Console (API keys → HTTP referrers:
+// solo los dominios de la app) y el control de acceso real está en las
+// reglas de Firestore (ver firestore.rules). En producción, preferí
+// configurar siempre las variables VITE_FIREBASE_*.
 // ============================================
 import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider, GithubAuthProvider } from "firebase/auth";
