@@ -10,6 +10,29 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    build: {
+      // Code-splitting de vendors: Firebase y React/Router van en chunks
+      // propios y estables (mejor caché entre despliegues; el chunk de la
+      // app queda chico). Las rutas ya se cargan con lazy() en App.jsx.
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: "firebase",
+                test: /node_modules[\\/](firebase|@firebase)[\\/]/,
+                priority: 20,
+              },
+              {
+                name: "react",
+                test: /node_modules[\\/](react|react-dom|react-router|react-router-dom)[\\/]/,
+                priority: 10,
+              },
+            ],
+          },
+        },
+      },
+    },
     // Adaptación para Arena preview: escuchar en todas las interfaces
     // y aceptar el host de preview. No cambia el build de producción (Vercel).
     server: {
