@@ -233,9 +233,23 @@ export default function Assistant() {
       enviarOrdenRef.current?.(texto);
     };
     recognition.onend = () => setListening(false);
-    recognition.onerror = () => {
+    recognition.onerror = (e) => {
       setListening(false);
       setStatus("Asistente en línea");
+      const code = e?.error || "";
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        agregarMensaje(
+          "No pude activar el micrófono: este navegador o ventana bloqueó el permiso. Escríbeme por texto, o abre la app en Chrome/Android fuera de un marco (preview) y permite el micrófono cuando lo pida."
+        );
+      } else if (code === "audio-capture") {
+        agregarMensaje(
+          "No detecté un micrófono disponible en este dispositivo o navegador. Puedes escribirme por texto."
+        );
+      } else if (code === "no-speech") {
+        agregarMensaje("No te escuché. Toca el micrófono de nuevo y habla cuando diga «Escuchando…».");
+      } else if (code !== "aborted") {
+        agregarMensaje("El reconocimiento de voz falló. Puedes escribirme la orden por texto.");
+      }
     };
     recognitionRef.current = recognition;
     return () => {
@@ -252,7 +266,9 @@ export default function Assistant() {
     if (enviando) return;
     const recognition = recognitionRef.current;
     if (!recognition) {
-      agregarMensaje("El reconocimiento de voz no está disponible en este navegador.");
+      agregarMensaje(
+        "El reconocimiento de voz no está disponible en este navegador o ventana (en previews y en Safari de iPhone suele estar bloqueado). Escríbeme la orden por texto."
+      );
       return;
     }
     setListening(true);
@@ -394,8 +410,15 @@ export default function Assistant() {
         </div>
       </main>
 
-      <div className="app-input">
+      <form
+        className="app-input"
+        onSubmit={(e) => {
+          e.preventDefault();
+          enviarOrden();
+        }}
+      >
         <button
+          type="button"
           className={`mic-btn ${listening ? "listening" : ""}`}
           aria-label="Hablar"
           onClick={activarMicro}
@@ -410,20 +433,21 @@ export default function Assistant() {
         <div className="input-shell">
           <input
             type="text"
+            aria-label="Escribe una orden"
             placeholder="Escribe una orden…"
             autoComplete="off"
+            enterKeyHint="send"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && enviarOrden()}
           />
         </div>
-        <button className="send-btn" aria-label="Enviar" onClick={() => enviarOrden()} disabled={enviando}>
+        <button type="submit" className="send-btn" aria-label="Enviar" disabled={enviando}>
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8">
             <line x1="22" y1="2" x2="11" y2="13" />
             <polygon points="22 2 15 22 11 13 2 9 22 2" />
           </svg>
         </button>
-      </div>
+      </form>
 
       {ajustesOpen && (
         <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && setAjustesOpen(false)}>
