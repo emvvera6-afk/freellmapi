@@ -1,0 +1,61 @@
+rules_version = '2';
+
+// ============================================================
+// JARVIS-HRZ · Reglas de seguridad de Firestore (users/{uid})
+//
+// REVISAR ANTES DE DESPLEGAR: este archivo fue diseñado a partir del
+// código del cliente (src/pages/Login.jsx y src/pages/Assistant.jsx).
+// Si otros clientes de JARVIS escriben campos adicionales en
+// users/{uid}, hay que ampliar las listas de abajo. Ver la sección
+// "Reglas de Firestore" de INTEGRACION-FREELLMAPI.md (copia integrada)
+// para el checklist de despliegue y casos de prueba.
+//
+// Idea central: el plan NUNCA lo puede cambiar el cliente. El alta
+// solo permite plan "Free" (con los créditos de bienvenida actuales)
+// y los updates del dueño no pueden tocar plan/créditos/createdAt/
+// email. Los cambios a Premium/Lifetime llegan solo por Admin SDK,
+// consola de Firebase o un backend con credenciales de servicio
+// (esos caminos no pasan por estas reglas).
+//
+// OJO: si cambian los créditos de bienvenida en el cliente
+// (creditsTotal: 500), hay que actualizar también el create de abajo.
+// ============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{userId} {
+      function esDueno() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function noTocaCamposSensibles() {
+        return !request.resource.data
+          .diff(resource.data)
+          .affectedKeys()
+          .hasAny(['plan', 'creditsTotal', 'creditsUsed', 'createdAt', 'email']);
+      }
+
+      // Lectura: solo el propio usuario.
+      allow read: if esDueno();
+
+      // Alta: solo el dueño, siempre como Free con créditos de bienvenida.
+      allow create: if esDueno()
+        && request.resource.data.plan == 'Free'
+        && request.resource.data.creditsTotal == 500
+        && request.resource.data.creditsUsed == 0;
+
+      // Update: solo el dueño y sin tocar campos sensibles
+      // (lastLogin, name, etc. sí están permitidos).
+      allow update: if esDueno() && noTocaCamposSensibles();
+
+      // Borrado de la cuenta: solo Admin SDK / consola.
+      allow delete: if false;
+    }
+
+    // Todo lo demás (otras colecciones) denegado por defecto.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
