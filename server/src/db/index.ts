@@ -43,6 +43,10 @@ function betterSqliteFactory(resolvedPath: string): Db {
 }
 
 export function defaultDbFactory(platform: NodeJS.Platform = process.platform): DbFactory {
+  // Opt-in escape hatch: FREEAPI_FORCE_NODE_SQLITE=1 forces the built-in
+  // node:sqlite driver on any platform — e.g. where better-sqlite3 prebuilds
+  // are unavailable or compiled for a different Node ABI. Requires Node 22.5+.
+  if (process.env.FREEAPI_FORCE_NODE_SQLITE === '1') return nodeSqliteFactory;
   return platform === 'android' ? nodeSqliteFactory : betterSqliteFactory;
 }
 

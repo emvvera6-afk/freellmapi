@@ -37,6 +37,19 @@ describe('node:sqlite Android fallback', () => {
     expect(defaultDbFactory('linux')).not.toBe(nodeSqliteFactory);
   });
 
+  it('FREEAPI_FORCE_NODE_SQLITE=1 overrides the platform selection', () => {
+    const prev = process.env.FREEAPI_FORCE_NODE_SQLITE;
+    process.env.FREEAPI_FORCE_NODE_SQLITE = '1';
+    try {
+      expect(defaultDbFactory('linux')).toBe(nodeSqliteFactory);
+      expect(defaultDbFactory('darwin')).toBe(nodeSqliteFactory);
+    } finally {
+      if (prev === undefined) delete process.env.FREEAPI_FORCE_NODE_SQLITE;
+      else process.env.FREEAPI_FORCE_NODE_SQLITE = prev;
+    }
+    expect(defaultDbFactory('linux')).not.toBe(nodeSqliteFactory);
+  });
+
   itWithSqlite('runs the complete application migration set', () => {
     db = connectDb(':memory:', { factory: nodeSqliteFactory, ensureDir: false });
     runMigrationsSync(db, 'up');
