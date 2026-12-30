@@ -47,6 +47,40 @@ Endpoint usado: `POST {base}/chat/completions` con `model` (por defecto
 - **Sin clave configurada, la app funciona en modo demo local** (respuestas
   por palabras clave en `Assistant.jsx`), igual que antes de la integración.
 
+## Reglas de Firestore (plan Premium/Lifetime)
+
+El control de acceso Premium/Lifetime se apoya en el campo `plan` de
+`users/{uid}`, así que **las reglas desplegadas son la barrera de
+seguridad real** (el chequeo en el cliente es solo UX). Este repo incluye
+`firestore.rules` + `firebase.json` con una propuesta revisada contra el
+código del cliente:
+
+- Cada usuario solo lee **su** documento.
+- El alta (`create`) solo se permite como `plan: "Free"` con
+  `creditsTotal: 500` / `creditsUsed: 0` (si cambian los créditos de
+  bienvenida en `Login.jsx`, actualizar también las reglas).
+- Los updates del dueño no pueden tocar `plan`, `creditsTotal`,
+  `creditsUsed`, `createdAt` ni `email` (sí `lastLogin`, `name`, …).
+- Todo lo demás queda denegado por defecto.
+- Premium/Lifetime se asigna por Admin SDK, consola o backend con
+  credenciales de servicio (no pasan por estas reglas).
+
+**No se tuvo acceso a las reglas actualmente desplegadas** en el proyecto
+Firebase (ni se necesitan credenciales: nunca las compartas en el repo).
+Checklist para el dueño del proyecto antes de desplegar:
+
+1. Firebase Console → Firestore → Reglas: respalda las reglas actuales
+   (Historial) y compáralas con `firestore.rules`. Si otros clientes de
+   JARVIS (web/escritorio) escriben campos extra en `users/{uid}`,
+   amplía las reglas en consecuencia.
+2. Rules Playground, casos mínimos: otro usuario autenticado **no** puede
+   leer tu doc; sin sesión, denegado; crear con `plan: "Premium"`,
+   denegado; actualizar tu `plan` a Premium, denegado; actualizar tu
+   `lastLogin`, permitido.
+3. Despliegue: `firebase deploy --only firestore:rules` con la CLI
+   iniciada con una cuenta con permisos en el proyecto (fusiona la
+   sección `firestore` si ya existe un `firebase.json`).
+
 ## Uso
 
 ```bash

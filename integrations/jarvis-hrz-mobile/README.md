@@ -89,3 +89,11 @@ vercel
 En la consola de Firebase → **Authentication → Settings → Authorized domains**, agrega el dominio de Vercel (`tu-proyecto.vercel.app` y tu dominio personalizado) para que el login con Google/GitHub funcione en producción.
 
 El archivo `vercel.json` incluye el rewrite de SPA para que las rutas (`/app`) funcionen al recargar.
+
+Y en Google Cloud Console restringe la API key del proyecto (API keys → HTTP referrers: solo los dominios donde corre la app).
+
+### Reglas de Firestore (`firestore.rules`)
+
+El archivo `firestore.rules` de este repo restringe `users/{uid}`: cada usuario solo puede leer su documento, crearlo únicamente con plan `Free` y créditos de bienvenida, y actualizar campos no sensibles (`lastLogin`, `name`, …). El **plan no se puede cambiar desde el cliente**; Premium/Lifetime se asigna por Admin SDK, consola de Firebase o un backend con credenciales de servicio.
+
+Antes de desplegarlas: respalda las reglas actuales (Firebase Console → Firestore → Reglas → Historial), compáralas con las propuestas y pruébalas en Rules Playground (casos mínimos: otro usuario no puede leer tu doc; crear con `plan: "Premium"` debe ser denegado; actualizar `plan` debe ser denegado; actualizar `lastLogin` debe permitirse). Despliegue con la CLI de Firebase iniciada con una cuenta con permisos en el proyecto (nunca compartas credenciales en el repo): `firebase deploy --only firestore:rules`. Si ya existía un `firebase.json`, fusiona la sección `firestore` en lugar de reemplazarlo.
